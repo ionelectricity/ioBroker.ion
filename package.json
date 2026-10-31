@@ -28,7 +28,8 @@
     "@ionelectricity/lan": "^0.1.0"
   },
   "devDependencies": {
-    "@iobroker/testing": "^6.3.1"
+    "@iobroker/testing": "^6.3.1",
+    "mocha": "^12.0.3"
   },
   "main": "main.js",
   "files": [
@@ -40,9 +41,10 @@
     "main.js"
   ],
   "scripts": {
+    "test:unit": "mocha test/unit --exit",
     "test:package": "mocha test/package --exit",
     "test:integration": "mocha test/integration --exit",
-    "test": "npm run test:package"
+    "test": "npm run test:unit && npm run test:package"
   },
   "bugs": {
     "url": "https://github.com/ionelectricity/ioBroker.ion/issues"
