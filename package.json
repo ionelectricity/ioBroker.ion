@@ -42,9 +42,10 @@
   ],
   "scripts": {
     "test:unit": "mocha test/unit --exit",
+    "test:devices": "mocha test/devices --exit",
     "test:package": "mocha test/package --exit",
     "test:integration": "mocha test/integration --exit",
-    "test": "npm run test:unit && npm run test:package"
+    "test": "npm run test:unit && npm run test:devices && npm run test:package"
   },
   "bugs": {
     "url": "https://github.com/ionelectricity/ioBroker.ion/issues"
