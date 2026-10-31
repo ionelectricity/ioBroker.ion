@@ -1,0 +1,29 @@
+{
+    "i18n": false,
+    "type": "panel",
+    "items": {
+        "relayInterval": {
+            "type": "number",
+            "label": "Seconds between readings of each relay",
+            "help": "At least 3, how often the relay refreshes its measurements",
+            "min": 3,
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 6,
+            "lg": 4,
+            "xl": 4
+        },
+        "hanblueInterval": {
+            "type": "number",
+            "label": "Seconds between readings of each HANblue",
+            "help": "At least 10, since the HANblue reads the meter at most that often",
+            "min": 10,
+            "xs": 12,
+            "sm": 12,
+            "md": 6,
+            "lg": 4,
+            "xl": 4
+        }
+    }
+}

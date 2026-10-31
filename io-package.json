@@ -1,0 +1,119 @@
+{
+    "common": {
+        "name": "ion",
+        "version": "0.1.0",
+        "news": {
+            "0.1.0": {
+                "en": "First version",
+                "de": "Erste Version",
+                "ru": "Первая версия",
+                "pt": "Primeira versão",
+                "nl": "Eerste versie",
+                "fr": "Première version",
+                "it": "Prima versione",
+                "es": "Primera versión",
+                "pl": "Pierwsza wersja",
+                "uk": "Перша версія",
+                "zh-cn": "第一个版本"
+            }
+        },
+        "titleLang": {
+            "en": "iON Smart Relay and HANblue",
+            "de": "iON Smart Relay und HANblue",
+            "ru": "iON Smart Relay и HANblue",
+            "pt": "iON Smart Relay e HANblue",
+            "nl": "iON Smart Relay en HANblue",
+            "fr": "iON Smart Relay et HANblue",
+            "it": "iON Smart Relay e HANblue",
+            "es": "iON Smart Relay y HANblue",
+            "pl": "iON Smart Relay i HANblue",
+            "uk": "iON Smart Relay і HANblue",
+            "zh-cn": "iON Smart Relay 和 HANblue"
+        },
+        "desc": {
+            "en": "Readings and switching for iON Smart Relays and HANblue meter readers on the local network",
+            "de": "Messwerte und Schalten für iON Smart Relays und HANblue-Zählerleser im lokalen Netzwerk",
+            "ru": "Показания и управление для iON Smart Relay и считывателей счётчиков HANblue в локальной сети",
+            "pt": "Leituras e comutação para iON Smart Relays e leitores de contador HANblue na rede local",
+            "nl": "Metingen en schakelen voor iON Smart Relays en HANblue-meterlezers in het lokale netwerk",
+            "fr": "Mesures et commutation pour les iON Smart Relays et les lecteurs de compteur HANblue du réseau local",
+            "it": "Letture e comando per iON Smart Relay e lettori di contatore HANblue nella rete locale",
+            "es": "Lecturas y conmutación para iON Smart Relays y lectores de contador HANblue en la red local",
+            "pl": "Odczyty i przełączanie dla iON Smart Relay i czytników liczników HANblue w sieci lokalnej",
+            "uk": "Показники та керування для iON Smart Relay і зчитувачів лічильників HANblue в локальній мережі",
+            "zh-cn": "本地网络中 iON Smart Relay 和 HANblue 电表读取器的读数和开关控制"
+        },
+        "authors": [
+            "Semitrónica"
+        ],
+        "keywords": [
+            "iON",
+            "smart relay",
+            "HANblue",
+            "energy",
+            "smart meter"
+        ],
+        "licenseInformation": {
+            "type": "free",
+            "license": "AGPL-3.0-only"
+        },
+        "platform": "Javascript/Node.js",
+        "icon": "ion.png",
+        "enabled": true,
+        "extIcon": "https://raw.githubusercontent.com/ionelectricity/ioBroker.ion/main/admin/ion.png",
+        "readme": "https://github.com/ionelectricity/ioBroker.ion/blob/main/README.md",
+        "loglevel": "info",
+        "tier": 3,
+        "mode": "daemon",
+        "type": "energy",
+        "compact": true,
+        "connectionType": "local",
+        "dataSource": "poll",
+        "adminUI": {
+            "config": "json"
+        },
+        "dependencies": [
+            {
+                "js-controller": ">=6.0.11"
+            }
+        ],
+        "globalDependencies": [
+            {
+                "admin": ">=7.0.23"
+            }
+        ]
+    },
+    "native": {
+        "relays": [],
+        "hanblues": [],
+        "relayInterval": 5,
+        "hanblueInterval": 15
+    },
+    "protectedNative": [
+        "relays"
+    ],
+    "objects": [],
+    "instanceObjects": [
+        {
+            "_id": "info",
+            "type": "channel",
+            "common": {
+                "name": "Information"
+            },
+            "native": {}
+        },
+        {
+            "_id": "info.connection",
+            "type": "state",
+            "common": {
+                "role": "indicator.connected",
+                "name": "Every device answers",
+                "type": "boolean",
+                "read": true,
+                "write": false,
+                "def": false
+            },
+            "native": {}
+        }
+    ]
+}

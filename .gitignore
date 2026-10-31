@@ -1,0 +1,6 @@
+node_modules/
+# Until @ionelectricity/lan is on npm, it is installed from the ion-lan repository, which a lockfile would record.
+package-lock.json
+.DS_Store
+.idea/
+.vscode/

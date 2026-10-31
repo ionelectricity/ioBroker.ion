@@ -1,0 +1,50 @@
+{
+  "name": "iobroker.ion",
+  "version": "0.1.0",
+  "description": "iON Smart Relays and HANblue meter readers in ioBroker, over the local network",
+  "author": {
+    "name": "Semitrónica"
+  },
+  "homepage": "https://github.com/ionelectricity/ioBroker.ion",
+  "license": "AGPL-3.0-only",
+  "keywords": [
+    "ioBroker",
+    "iON",
+    "smart relay",
+    "HANblue",
+    "energy",
+    "smart meter"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ionelectricity/ioBroker.ion.git"
+  },
+  "private": true,
+  "engines": {
+    "node": ">= 20"
+  },
+  "dependencies": {
+    "@iobroker/adapter-core": "^3.4.3",
+    "@ionelectricity/lan": "^0.1.0"
+  },
+  "devDependencies": {
+    "@iobroker/testing": "^6.3.1"
+  },
+  "main": "main.js",
+  "files": [
+    "admin{,/!(src)/**}/!(tsconfig|tsconfig.*|.eslintrc).{json,json5}",
+    "admin{,/!(src)/**}/*.{html,css,png,svg,jpg,js}",
+    "lib/",
+    "io-package.json",
+    "LICENSE",
+    "main.js"
+  ],
+  "scripts": {
+    "test:package": "mocha test/package --exit",
+    "test:integration": "mocha test/integration --exit",
+    "test": "npm run test:package"
+  },
+  "bugs": {
+    "url": "https://github.com/ionelectricity/ioBroker.ion/issues"
+  }
+}
