@@ -2,6 +2,165 @@
     "i18n": false,
     "type": "panel",
     "items": {
+        "relaysHeader": {
+            "type": "header",
+            "text": "iON Smart Relays",
+            "size": 3,
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 12,
+            "lg": 12,
+            "xl": 12
+        },
+        "relays": {
+            "type": "table",
+            "help": "The relay's IP address, and its passcode if it requires one. Leave the port empty for the usual one (443 or 80). Certificates are file paths on the ioBroker host; leave them empty unless the relay uses HTTPS with your own certificates.",
+            "encryptedAttributes": [
+                "passcode"
+            ],
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 12,
+            "lg": 12,
+            "xl": 12,
+            "items": [
+                {
+                    "type": "text",
+                    "attr": "name",
+                    "title": "Name",
+                    "width": "14%",
+                    "default": ""
+                },
+                {
+                    "type": "text",
+                    "attr": "address",
+                    "title": "Address",
+                    "width": "14%",
+                    "default": ""
+                },
+                {
+                    "type": "number",
+                    "attr": "port",
+                    "title": "Port",
+                    "width": "7%",
+                    "min": 1,
+                    "max": 65535
+                },
+                {
+                    "type": "select",
+                    "attr": "https",
+                    "title": "HTTPS",
+                    "width": "9%",
+                    "default": "auto",
+                    "options": [
+                        {
+                            "label": "Find out",
+                            "value": "auto"
+                        },
+                        {
+                            "label": "On",
+                            "value": "on"
+                        },
+                        {
+                            "label": "Off",
+                            "value": "off"
+                        }
+                    ]
+                },
+                {
+                    "type": "password",
+                    "attr": "passcode",
+                    "title": "Passcode",
+                    "width": "10%"
+                },
+                {
+                    "type": "checkbox",
+                    "attr": "verify",
+                    "title": "Check the certificate",
+                    "width": "7%",
+                    "default": true
+                },
+                {
+                    "type": "text",
+                    "attr": "caCert",
+                    "title": "CA certificate file",
+                    "width": "13%",
+                    "default": ""
+                },
+                {
+                    "type": "text",
+                    "attr": "clientCert",
+                    "title": "Client certificate file",
+                    "width": "13%",
+                    "default": ""
+                },
+                {
+                    "type": "text",
+                    "attr": "clientKey",
+                    "title": "Client key file",
+                    "width": "13%",
+                    "default": ""
+                }
+            ]
+        },
+        "hanbluesHeader": {
+            "type": "header",
+            "text": "HANblue meter readers",
+            "size": 3,
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 12,
+            "lg": 12,
+            "xl": 12
+        },
+        "hanblues": {
+            "type": "table",
+            "help": "The HANblue's IP address. Leave the port empty for the usual one (80).",
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 12,
+            "lg": 12,
+            "xl": 12,
+            "items": [
+                {
+                    "type": "text",
+                    "attr": "name",
+                    "title": "Name",
+                    "width": "40%",
+                    "default": ""
+                },
+                {
+                    "type": "text",
+                    "attr": "address",
+                    "title": "Address",
+                    "width": "40%",
+                    "default": ""
+                },
+                {
+                    "type": "number",
+                    "attr": "port",
+                    "title": "Port",
+                    "width": "20%",
+                    "min": 1,
+                    "max": 65535
+                }
+            ]
+        },
+        "readingsHeader": {
+            "type": "header",
+            "text": "Readings",
+            "size": 3,
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 12,
+            "lg": 12,
+            "xl": 12
+        },
         "relayInterval": {
             "type": "number",
             "label": "Seconds between readings of each relay",

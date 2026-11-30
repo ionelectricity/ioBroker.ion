@@ -26,7 +26,7 @@ class Ion extends utils.Adapter {
 
     async onReady() {
         await this.setState('info.connection', false, true);
-        const settings = readSettings({ ...this.config, relays: this.relayRows() });
+        const settings = readSettings(this.config, value => this.decrypt(value));
         for (const problem of settings.problems) {
             this.log.warn(problem);
         }
@@ -44,21 +44,6 @@ class Ion extends utils.Adapter {
             await this.subscribeStatesAsync(pattern);
         }
         await Promise.all(this.devices.map(device => device.start()));
-    }
-
-    /**
-     * The relay rows of the settings, with their passcodes decrypted: the admin page saves them encrypted. A passcode
-     * of 8 digits was set some other way, unencrypted, and is used as it is.
-     */
-    relayRows() {
-        const rows = Array.isArray(this.config.relays) ? this.config.relays : [];
-        return rows.map(row => {
-            const passcode = row && typeof row.passcode === 'string' ? row.passcode : '';
-            if (!passcode || /^\d{8}$/.test(passcode)) {
-                return row;
-            }
-            return { ...row, passcode: this.decrypt(passcode) };
-        });
     }
 
     /**
