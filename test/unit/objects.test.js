@@ -5,22 +5,31 @@ const objects = require('../../lib/objects');
 
 /** A channel's reading, with values that are easy to check. */
 const channel = (number, values = {}) => ({
-    channel: number, relayOn: true, mode: 'manual', voltage: 230.5, current: 4.25, activePower: 950,
+    channel: number, group: number, relayOn: true, voltage: 230.5, current: 4.25, activePower: 950,
     apparentPower: 980, powerFactor: 0.97, frequency: 50.012, energyImported: 125000.4, energyExported: 0,
     voltageThd: 0.031, currentThd: 0.12, ...values,
 });
 
-const relayInfo = (variant = 'four_single_phase') => ({
-    serialNumber: 'SIM00001', variant, firmwareVersion: '1.4.2', interfaces: ['ethernet'], passcodeRequired: false,
-    clock: null,
-});
-
-function relayReading(variant, channels, values = {}) {
-    const counted = variant === 'three_phase' ? channels.slice(0, 3) : channels;
-    const sum = field => counted.reduce((total, c) => total + c[field], 0);
+/** A relay group, as the package gives it. */
+function group(number, channels, values = {}) {
+    const mode = values.mode ?? 'schedule';
     return {
-        time: new Date(0), variant, stale: false, channels, activePower: sum('activePower'),
-        energyImported: sum('energyImported'), energyExported: sum('energyExported'), neutralCurrent: null, ...values,
+        group: number, channels, on: true, pending: null, mode, modeCause: null, modePending: null,
+        locked: mode === 'fault' || mode === 'local_control',
+        switchable: mode === 'manual_override' || mode === 'schedule_override', ...values,
+    };
+}
+
+const relayInfo = {
+    serialNumber: 'SIM00001', firmwareVersion: '2.3.0', controllerVersion: '1.4.2', interfaces: ['ethernet'],
+    passcodeRequired: false, clock: null,
+};
+
+function relayReading(channels, groups, values = {}) {
+    const sum = field => channels.reduce((total, c) => total + c[field], 0);
+    return {
+        time: new Date(0), stale: false, channels, groups, activePower: sum('activePower'),
+        energyImported: sum('energyImported'), energyExported: sum('energyExported'), ...values,
     };
 }
 
@@ -29,9 +38,9 @@ const meterReading = (values = {}) => ({
     powerFactor: 0.93, frequency: null, neutralCurrent: null, energyImported: 4339000, energyExported: 15000,
     reactiveEnergyImported: 405000, reactiveEnergyExported: 95000, activeTariff: 2,
     phases: [
-        { phase: 1, voltage: 231, current: 5, activePower: 1000 },
-        { phase: 2, voltage: 229.5, current: null, activePower: 980 },
-        { phase: 3, voltage: 232.1, current: 4.5, activePower: 1030 },
+        { phase: 1, voltage: 231, current: 5, activePower: 1000, powerFactor: 0.95 },
+        { phase: 2, voltage: 229.5, current: null, activePower: 980, powerFactor: null },
+        { phase: 3, voltage: 232.1, current: 4.5, activePower: 1030, powerFactor: 0.91 },
     ],
     tariffs: [{ tariff: 1, energyImported: 2481000, energyExported: 12000 }],
     ...values,
@@ -60,60 +69,119 @@ describe('relays', () => {
         assert.equal(reachable.common.role, 'indicator.reachable');
     });
 
-    it('gives a four-channel relay a switch and a mode for each channel', () => {
-        const list = objects.relayObjects(id, relayInfo());
+    it('gives each channel its measurements, its relay and its group, all read-only', () => {
+        const list = objects.relayObjects(id);
         const found = byId(list);
         assert.equal(new Set(ids(list)).size, list.length, 'ids repeat');
-        assert.equal(list.length, 6 + 4 * 13);
+        assert.equal(list.length, 7 + 4 * 13);
         assert.equal(found[`${id}.channel3`].common.name, 'Channel 3');
-        assert.equal(found[`${id}.channel3.on`].common.write, true);
-        assert.equal(found[`${id}.channel3.mode`].common.write, true);
+        assert.equal(found[`${id}.channel3.on`].common.role, 'sensor.switch');
         assert.equal(found[`${id}.channel3.power`].common.unit, 'W');
-        assert.equal(found[`${id}.on`], undefined);
+        assert.equal(found[`${id}.controllerVersion`].common.role, 'info.firmware');
         for (const object of list.filter(o => o.type === 'state')) {
             assert.ok(object.common.read && object.common.role && object.common.type, object._id);
+            assert.equal(object.common.write, false, object._id);
+        }
+        // Nothing of the old variants: no three-phase switch, no neutral current, no mode per channel.
+        for (const gone of ['on', 'neutralCurrent', 'channel1.mode']) {
+            assert.equal(found[`${id}.${gone}`], undefined, gone);
         }
     });
 
-    it('gives a three-phase relay one switch for its three lines', () => {
-        const found = byId(objects.relayObjects(id, relayInfo('three_phase')));
-        assert.equal(found[`${id}.on`].common.write, true);
-        assert.equal(found[`${id}.channel1.on`].common.write, false);
-        assert.deepEqual([1, 2, 3, 4].map(n => found[`${id}.channel${n}`].common.name), ['L1', 'L2', 'L3', 'N']);
-        assert.ok(found[`${id}.neutralCurrent`]);
+    it('gives each group that exists a switch, a mode, what the relay reports and a release button', () => {
+        const list = objects.groupObjects(id, [group(1, [1, 2, 3]), group(2, [4])]);
+        const found = byId(list);
+        assert.equal(new Set(ids(list)).size, list.length, 'ids repeat');
+        assert.deepEqual(list.filter(o => o.type === 'channel').map(o => [o._id, o.common.name]), [
+            [`${id}.group1`, 'Group 1: channels 1, 2, 3'],
+            [`${id}.group2`, 'Group 2: channel 4'],
+        ]);
+        assert.deepEqual(ids(list).filter(i => i.startsWith(`${id}.group2.`)).map(i => i.slice(id.length + 8)), [
+            'on', 'mode', 'reportedMode', 'modeCause', 'locked', 'release',
+        ]);
+        const on = found[`${id}.group1.on`].common;
+        assert.deepEqual([on.type, on.role, on.read, on.write], ['boolean', 'switch', true, true]);
+        const mode = found[`${id}.group1.mode`].common;
+        assert.deepEqual([mode.type, mode.write], ['string', true]);
+        assert.deepEqual(Object.keys(mode.states), ['schedule', 'manual_override', 'managed']);
+        const reported = found[`${id}.group1.reportedMode`].common;
+        assert.equal(reported.write, false);
+        assert.deepEqual(Object.keys(reported.states).sort(), [
+            'fault', 'local_control', 'managed', 'manual_override', 'schedule', 'schedule_override', 'timetable',
+            'unknown',
+        ]);
+        const release = found[`${id}.group1.release`].common;
+        assert.deepEqual([release.type, release.role, release.read, release.write], ['boolean', 'button', false,
+            true]);
+        assert.equal(found[`${id}.group1.locked`].common.write, false);
+        assert.equal(found[`${id}.group3`], undefined);
     });
 
     it('turns a reading into state values, with distortion in percent', () => {
-        const reading = relayReading('four_single_phase', [
-            channel(1), channel(2, { activePower: -812, energyExported: 64000, mode: null }), channel(3), channel(4),
-        ]);
+        const reading = relayReading(
+            [channel(1), channel(2, { group: 1, activePower: -812, energyExported: 64000 }),
+                channel(3, { group: 3, relayOn: false }), channel(4, { group: 3, relayOn: false })],
+            [group(1, [1, 2], { mode: 'manual_override', switchable: true }),
+                group(3, [3, 4], { on: false, mode: 'managed', modeCause: 'demandcontrol' })],
+        );
         const values = objects.relayValues(id, reading);
         assert.equal(values[`${id}.stale`], false);
         assert.equal(values[`${id}.power`], 950 * 3 - 812);
         assert.equal(values[`${id}.channel2.power`], -812);
         assert.equal(values[`${id}.channel2.energyExported`], 64000);
+        assert.equal(values[`${id}.channel2.group`], 1);
+        assert.equal(values[`${id}.channel3.on`], false);
         assert.equal(values[`${id}.channel1.voltageThd`], 3.1);
         assert.equal(values[`${id}.channel1.currentThd`], 12);
-        assert.equal(values[`${id}.channel1.mode`], 'manual');
-        assert.equal(`${id}.channel2.mode` in values, false); // the firmware doesn't report it
-        const known = new Set(ids(objects.relayObjects(id, relayInfo())));
+        assert.deepEqual(Object.fromEntries(Object.entries(values).filter(([key]) => key.includes('.group3.'))), {
+            [`${id}.group3.on`]: false,
+            [`${id}.group3.mode`]: 'managed',
+            [`${id}.group3.reportedMode`]: 'managed',
+            [`${id}.group3.modeCause`]: 'demandcontrol',
+            [`${id}.group3.locked`]: false,
+        });
+        assert.equal(values[`${id}.group1.mode`], 'manual_override');
+        assert.equal(values[`${id}.group1.modeCause`], '');
+        const known = new Set(ids([...objects.relayObjects(id), ...objects.groupObjects(id, reading.groups)]));
         assert.deepEqual(Object.keys(values).filter(key => !known.has(key)), []);
-        assert.deepEqual(objects.relayInfoValues(id, relayInfo()), {
-            [`${id}.serialNumber`]: 'SIM00001', [`${id}.firmwareVersion`]: '1.4.2',
+        assert.deepEqual(objects.relayInfoValues(id, relayInfo), {
+            [`${id}.serialNumber`]: 'SIM00001', [`${id}.firmwareVersion`]: '2.3.0',
+            [`${id}.controllerVersion`]: '1.4.2',
         });
     });
 
-    it('keeps the last measurements when the reading is stale', () => {
-        const reading = relayReading('four_single_phase', [channel(1)], { stale: true });
-        assert.deepEqual(objects.relayValues(id, reading), { [`${id}.stale`]: true });
+    it('sets the mode state only to a mode the relay can be given', () => {
+        const cases = {
+            schedule: 'schedule', schedule_override: 'schedule', manual_override: 'manual_override',
+            managed: 'managed', timetable: null, local_control: null, fault: null, unknown: null,
+        };
+        for (const [reported, selected] of Object.entries(cases)) {
+            assert.equal(objects.selectedMode(reported), selected, reported);
+        }
+        const values = objects.groupValues(id, [group(2, [2], { mode: 'fault', modeCause: 'overvoltage', on: false })]);
+        assert.deepEqual(values, {
+            [`${id}.group2.on`]: false, [`${id}.group2.mode`]: null, [`${id}.group2.reportedMode`]: 'fault',
+            [`${id}.group2.modeCause`]: 'overvoltage', [`${id}.group2.locked`]: true,
+        });
     });
 
-    it('sets a three-phase relay\'s switch from its lines', () => {
-        const lines = [channel(1), channel(2), channel(3), channel(4, { voltage: 1.2, activePower: 0 })];
-        const values = objects.relayValues(id, relayReading('three_phase', lines, { neutralCurrent: 0.48 }));
-        assert.equal(values[`${id}.on`], true);
-        assert.equal(values[`${id}.neutralCurrent`], 0.48);
-        assert.equal(values[`${id}.power`], 2850);
+    it('keeps the last measurements when the reading is stale, but not the groups', () => {
+        const reading = relayReading([channel(1), channel(2), channel(3), channel(4)],
+            [1, 2, 3, 4].map(n => group(n, [n])), { stale: true });
+        const values = objects.relayValues(id, reading);
+        assert.equal(values[`${id}.stale`], true);
+        assert.equal(values[`${id}.group4.on`], true);
+        assert.equal(values[`${id}.channel4.group`], 4);
+        assert.deepEqual(Object.keys(values).filter(key => /power|voltage|energy|channel\d\.on/.test(key)), []);
+    });
+
+    it('finds the group commands among the state ids', () => {
+        assert.deepEqual(objects.groupCommand('group2.on'), { group: 2, command: 'on' });
+        assert.deepEqual(objects.groupCommand('group4.mode'), { group: 4, command: 'mode' });
+        assert.deepEqual(objects.groupCommand('group1.release'), { group: 1, command: 'release' });
+        for (const other of ['channel1.on', 'group1.reportedMode', 'group5.on', 'group1.on.x', 'reachable']) {
+            assert.equal(objects.groupCommand(other), undefined, other);
+        }
     });
 });
 
@@ -124,8 +192,10 @@ describe('HANblues', () => {
         const found = byId(objects.hanblueObjects(id, hanblueInfo, meterReading()));
         assert.equal(found[`${id}.frequency`], undefined); // the meter doesn't report it
         assert.equal(found[`${id}.L2.current`], undefined);
+        assert.equal(found[`${id}.L2.powerFactor`], undefined);
         assert.equal(found[`${id}.L2`].type, 'channel');
         assert.equal(found[`${id}.L3.voltage`].common.unit, 'V');
+        assert.equal(found[`${id}.L3.powerFactor`].common.role, 'value');
         assert.equal(found[`${id}.tariff1`].common.name, 'Tariff 1');
         assert.equal(found[`${id}.reactivePower`].common.role, 'value.power.reactive');
         assert.equal(found[`${id}.energyImported`].common.unit, 'Wh');
@@ -138,6 +208,7 @@ describe('HANblues', () => {
         assert.equal(values[`${id}.supplyOn`], true);
         assert.equal(values[`${id}.power`], 3010);
         assert.equal(values[`${id}.L3.current`], 4.5);
+        assert.equal(values[`${id}.L1.powerFactor`], 0.95);
         assert.equal(values[`${id}.tariff1.energyImported`], 2481000);
         assert.equal(`${id}.frequency` in values, false);
         const known = new Set(ids(objects.hanblueObjects(id, hanblueInfo, meterReading())));
