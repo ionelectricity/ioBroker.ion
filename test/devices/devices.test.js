@@ -373,6 +373,19 @@ const LABEL = 'iON Smart Relay "Workshop" at 127.0.0.1';
             assert.deepEqual(adapter.warnings(), []);
         });
 
+        it('runs commands one after the other, in the order they come', async () => {
+            const { simulated, adapter, device } = await relay('--groups', '1,1,2,2');
+            // A script that sets the mode and switches the group without waiting in between.
+            await Promise.all([
+                adapter.userWrites(device, 'group2.mode', 'manual_override'),
+                adapter.userWrites(device, 'group2.on', true),
+            ]);
+            assert.deepEqual(adapter.states.get(`${device.id}.group2.mode`), { val: 'manual_override', ack: true });
+            assert.deepEqual(adapter.states.get(`${device.id}.group2.on`), { val: true, ack: true });
+            assert.deepEqual((await simulated.state()).on, [true, true, true, true]);
+            assert.deepEqual(adapter.warnings(), []);
+        });
+
         it('refuses to switch a group on its schedule, once, and puts the state back', async () => {
             const { simulated, adapter, device } = await relay();
             await adapter.userWrites(device, 'group3.on', true);
