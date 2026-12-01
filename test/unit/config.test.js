@@ -57,6 +57,24 @@ describe('readSettings', () => {
         ]);
     });
 
+    it('decrypts the passcodes the admin page encrypted, and takes 8 digits as they are', () => {
+        // The admin page's table encryption: each character XOR the system secret's, a string of hex digits.
+        const secret = '0f3a9c51e2b7d48a';
+        const xor = value => [...value].map((c, i) => String.fromCharCode(c.charCodeAt(0) ^ secret.charCodeAt(i
+            % secret.length))).join('');
+        const encrypted = xor('01234567');
+        assert.match(encrypted, /\D/); // never digits, so the two can be told apart
+        const settings = readSettings({
+            relays: [
+                { address: 'a', passcode: encrypted },
+                { address: 'b', passcode: '76543210' },
+                { address: 'c', passcode: '' },
+                { address: 'd' },
+            ],
+        }, xor);
+        assert.deepEqual(settings.relays.map(relay => relay.passcode), ['01234567', '76543210', undefined, undefined]);
+    });
+
     it('keeps the intervals at their minimums', () => {
         const settings = readSettings({ relayInterval: 1, hanblueInterval: 'soon' });
         assert.equal(settings.relayInterval, 3);
