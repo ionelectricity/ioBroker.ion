@@ -19,7 +19,7 @@ npm install --no-save ../ion-lan-js/ionelectricity-lan-0.3.0.tgz
 npm pack                                                    # iobroker.ion-0.2.0.tgz
 ```
 
-Version 0.2.0 needs @ionelectricity/lan 0.3, which names channels and relay groups by id. It is on the branch of [ion-lan-js#2](https://github.com/ionelectricity/ion-lan-js/pull/2) until that pull request is merged, and then on `main`: leave out `-b marathon/open-github-issues-ion-lan-strings-js`. With an older @ionelectricity/lan the adapter doesn't start, and the ioBroker log says which version it needs.
+Version 0.2.0 needs @ionelectricity/lan 0.3, which names channels and relay groups by id. Until it is on `main`, it is on the branch of [ion-lan-js#2](https://github.com/ionelectricity/ion-lan-js/pull/2), which builds on [ion-lan-js#1](https://github.com/ionelectricity/ion-lan-js/pull/1); once both are merged, leave out `-b marathon/open-github-issues-ion-lan-strings-js`. With an older @ionelectricity/lan the adapter doesn't start, and the ioBroker log says which version it needs.
 
 Copy `iobroker.ion-0.2.0.tgz` to the ioBroker host, then install it and add an instance:
 

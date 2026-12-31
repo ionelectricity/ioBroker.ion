@@ -21,7 +21,7 @@ ION_LAN_SIMULATOR=../ion-lan-js/ion-lan-simulator/simulator/ion_sim.py npm test 
 TMPDIR=<a writable folder> ION_LAN_SIMULATOR=../ion-lan-js/ion-lan-simulator/simulator/ion_sim.py npm run test:integration
 ```
 
-Without `ION_LAN_SIMULATOR`, the tests look for a checkout of [ion-lan-simulator](https://github.com/ionelectricity/ion-lan-simulator) next to this repository. Once ion-lan-js#2 is merged, leave out `-b marathon/open-github-issues-ion-lan-strings-js`.
+Without `ION_LAN_SIMULATOR`, the tests look for a checkout of [ion-lan-simulator](https://github.com/ionelectricity/ion-lan-simulator) next to this repository. Once ion-lan-js#2 and [ion-lan-js#1](https://github.com/ionelectricity/ion-lan-js/pull/1), which it builds on, are merged, leave out `-b marathon/open-github-issues-ion-lan-strings-js`.
 
 Last run (2026-12-31, Node.js 24.24.0, npm 11.4.2, Python 3.11.15, @ionelectricity/lan 0.3.0 packed from ion-lan-js#2 at 7460d21, simulator from ion-lan-simulator 99cd1de, whose `ion_sim.py` is the same as in 9245318, the commit ion-lan-js#2 pins; mocha 12.0.3, @iobroker/testing 6.3.6, @iobroker/adapter-core 3.6.0, js-controller 8.0.5 in the integration test): **unit 18, devices 19, package 50 and integration 7 tests pass**. Before the change, the 0.1.0 code with @ionelectricity/lan 0.2.0 passed unit 15, devices 16, package 50 and integration 6, on the same versions.
 
