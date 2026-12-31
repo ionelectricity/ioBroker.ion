@@ -86,6 +86,14 @@ describe('the warnings about refused commands', () => {
             'a switch on the panel can keep relays from switching.');
         assert.equal(relay.why('group1', 'release', true, late), `group1 didn't reach the mode manual_override ` +
             `within ${relay.commandTimeout} s.`);
+        assert.equal(relay.why('group1', 'mode', ' Managed ', late), `group1 didn't reach the mode managed within ` +
+            `${relay.commandTimeout} s.`); // as the relay names the mode, whatever the script wrote
+        // The package waited for an earlier switch command, and sent nothing: the relay doesn't keep this one.
+        const unsent = new CommandTimeoutError('group1 still had another switch command under way after 10 s, so ' +
+            "nothing was sent. read() shows the groups' states.", ['group1']);
+        assert.equal(relay.why('group1', 'on', 'true', unsent), "group1 wasn't switched on: an earlier switch " +
+            `command was still under way after ${relay.commandTimeout} s, so this one wasn't sent. Try again in a few ` +
+            'seconds.');
         const away = new DeviceConnectionError("Can't reach 192.168.1.50 (EHOSTUNREACH). Is this computer on its " +
             'network?');
         assert.equal(relay.why('group1', 'on', true, away), "group1 couldn't be switched on: Can't reach " +

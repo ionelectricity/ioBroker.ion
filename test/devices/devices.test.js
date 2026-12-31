@@ -14,6 +14,7 @@ const fs = require('node:fs');
 const net = require('node:net');
 const path = require('node:path');
 const readline = require('node:readline');
+const { RelayMode, RelayModeError, SmartRelay } = require('@ionelectricity/lan');
 const { HanblueDevice, RelayDevice } = require('../../lib/devices');
 const { deviceId } = require('../../lib/objects');
 
@@ -572,6 +573,67 @@ const LABEL = 'iON Circuits "Workshop" at 127.0.0.1';
                 'relays from switching.']);
             await simulated.control({ stuck: [] });
             assert.equal(state('reachable'), true);
+        });
+
+        it('says when a switch command waited for an earlier one and wasn\'t sent', async () => {
+            const { simulated, adapter, device, state } = await relay();
+            await adapter.userWrites(device, 'groups.group3.mode', 'manual_override');
+            await simulated.control({ stuck: [3] });
+            device.commandTimeout = 1.5;
+            await adapter.userWrites(device, 'groups.group3.on', true); // times out; the relay keeps it for 10 s
+            await adapter.userWrites(device, 'groups.group3.on', false); // waits for that one, and gives up
+            assert.deepEqual(adapter.warnings().slice(1), [`${LABEL}: group3 wasn't switched off: an earlier switch ` +
+                'command was still under way after 1.5 s, so this one wasn\'t sent. Try again in a few seconds.']);
+            assert.deepEqual(adapter.states.get(`${device.id}.groups.group3.on`), { val: false, ack: true });
+            const switches = (await simulated.state()).commands.filter(c => c.path === '/api/relays');
+            assert.deepEqual(switches.map(c => c.body), [{ desired: { group_3: true } }]);
+            assert.equal(state('reachable'), true);
+        });
+    });
+
+    describe('the package\'s own messages', () => {
+        // The adapter rewords some of the package's messages, which name the calls a program makes, as the states a
+        // user writes. These are the real messages of the package in use, so that a change in its wording shows here.
+        const CODE = /setMode|RelayMode|modePending|read\(\)|switch\(|turnO(n|ff)\(/;
+
+        it('name the mode state to write where they name setMode()', async () => {
+            const { device } = await relay('--groups', '1,1,2,3');
+            const one = await device.client.switch({ group1: true }).catch(error => error);
+            const two = await device.client.switch({ group1: true, group3: false }).catch(error => error);
+            assert.ok(one instanceof RelayModeError && two instanceof RelayModeError, `${one}; ${two}`);
+            assert.match(one.message, /setMode\(RelayMode\.MANUAL_OVERRIDE, 'group1'\)/); // what is reworded
+            // The relay's state after the error isn't known (it stopped answering): the package's words are kept,
+            // with the state to write in place of the call.
+            const words = device.why('group1', 'on', true, one, undefined, undefined);
+            assert.doesNotMatch(words, CODE, words);
+            assert.match(words, new RegExp(`write manual_override to ${device.id}\\.groups\\.group1\\.mode\\.$`));
+            const both = device.why('group1', 'on', true, two, undefined, undefined);
+            assert.doesNotMatch(both, CODE, both);
+            assert.match(both, new RegExp(`write manual_override to ${device.id}\\.groups\\.group1\\.mode and ` +
+                `${device.id}\\.groups\\.group3\\.mode\\.$`));
+        });
+
+        it('say to try again while a mode change is under way', async () => {
+            const simulated = await simulator('relay', '--refresh', '0.2', '--apply-delay', '3');
+            const { adapter, device } = await started(RelayDevice, relaySettings(simulated.port));
+            // Another app changes group2's mode, which takes the relay 3 s.
+            const other = new SmartRelay('127.0.0.1', { port: simulated.port, https: false, logger: null });
+            const change = other.setMode(RelayMode.MANAGED, 'group2').catch(error => error);
+            try {
+                await waitFor(async () => (await device.client.readGroups()).group2?.modePending === 'managed');
+                const error = await device.client.switch({ group2: true }).catch(caught => caught);
+                assert.ok(error instanceof RelayModeError, `${error}`);
+                const words = device.why('group2', 'on', true, error, undefined, undefined);
+                assert.doesNotMatch(words, CODE, words);
+                assert.match(words, /Try again in a few seconds\.$/);
+                // Through the state, the group's state is known: the adapter's own words.
+                await adapter.userWrites(device, 'groups.group2.on', true);
+                assert.deepEqual(adapter.warnings(), [`${LABEL}: group2 is still changing its mode to managed, so ` +
+                    'it can\'t be switched yet. Try again in a few seconds.']);
+            } finally {
+                await change;
+                other.close();
+            }
         });
     });
 });
