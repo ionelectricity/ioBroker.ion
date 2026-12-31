@@ -19,7 +19,7 @@ npm install --no-save ../ion-lan-js/ionelectricity-lan-0.3.0.tgz
 npm pack                                                    # iobroker.ion-1.0.0.tgz
 ```
 
-Version 1.0.0 needs @ionelectricity/lan 0.3, which names channels and relay groups by id. It is on the branch of [ion-lan-js#2](https://github.com/ionelectricity/ion-lan-js/pull/2) until that pull request is merged, and then on `main`: leave out `-b marathon/open-github-issues-ion-lan-strings-js`. With an older @ionelectricity/lan the adapter doesn't start, and its log says which version it needs.
+Version 1.0.0 needs @ionelectricity/lan 0.3, which names channels and relay groups by id. It is on the branch of [ion-lan-js#2](https://github.com/ionelectricity/ion-lan-js/pull/2) until that pull request is merged, and then on `main`: leave out `-b marathon/open-github-issues-ion-lan-strings-js`. With an older @ionelectricity/lan the adapter doesn't start, and the ioBroker log says which version it needs.
 
 Copy `iobroker.ion-1.0.0.tgz` to the ioBroker host, then install it and add an instance:
 
@@ -133,7 +133,7 @@ Version 1.0.0 names channels and relay groups by id, never by number ([ion-lan#7
 | A channel's `group`: a number, such as `1` | The group's id, a string, such as `"group1"` |
 | Object names "Channel 1" and "Group 1: channels 1, 2, 3" | "channel1" and "group1: channel1, channel2, channel3" |
 | The log names groups and channels by number: "Group 2 is locked", "Group 1 channels 1, 2" | By id: "group2 is locked", "group1 (channel1, channel2)" |
-| A write to `groups.2.on` or another name that isn't a group's id went unnoticed | It changes nothing, and the log names the state to write, such as `groups.group2.on` |
+| A write to a group state whose name isn't a group's id, such as `group_2.on`, was ignored without a word | A write to `groups.2.on`, `groups.group_2.on` or another name that isn't a group's id changes nothing, and the log names the state to write, such as `groups.group2.on` |
 | "iON Smart Relay" and "HANblue" in the title, the descriptions, the settings page, the relay's device object and the log | "iON Circuits" and "HANblue®" |
 | `@ionelectricity/lan` 0.2 from the ion-lan repository | 0.3 from [ion-lan-js](https://github.com/ionelectricity/ion-lan-js); the adapter doesn't start with 0.2 |
 

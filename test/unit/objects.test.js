@@ -226,8 +226,8 @@ describe('relays', () => {
         // Near misses: the relay's own key, another case, a separator.
         for (const [given, meant] of [['group_2', 'group2'], ['Group2', 'group2'], ['GROUP3', 'group3'],
             ['group-1', 'group1'], ['group 4', 'group4'], [' 2', 'group2']]) {
-            assert.equal(refusal(`groups.${given}.mode`), `There is no group "${given}" in ${id}.groups.${given}.mode: ` +
-                `${ids} Did you mean ${id}.groups.${meant}.mode?`);
+            assert.equal(refusal(`groups.${given}.mode`), `There is no group "${given}" in ` +
+                `${id}.groups.${given}.mode: ${ids} Did you mean ${id}.groups.${meant}.mode?`);
         }
         // Neither an id nor close to one; prototype keys are names like any other.
         for (const given of ['5', '0', '02', 'group5', 'group0', 'channel2', '', '__proto__', 'constructor',

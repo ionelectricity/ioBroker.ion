@@ -35,8 +35,8 @@ describe('@ionelectricity/lan', () => {
             for (const name of ['devices', 'objects', 'lan']) {
                 assert.throws(() => require(lib(name)), {
                     name: 'Error',
-                    message: 'The iON adapter needs @ionelectricity/lan 0.3 or newer, which names channels and groups ' +
-                        'by id, not 0.2.0.',
+                    message: 'The iON adapter needs @ionelectricity/lan 0.3 or newer, which names channels and ' +
+                        'groups by id, not 0.2.0.',
                 }, name);
             }
         } finally {

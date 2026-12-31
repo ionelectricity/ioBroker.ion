@@ -208,16 +208,24 @@ tests.integration(path.join(__dirname, '..'), {
                 assert.equal((await getObject(`${relayId}.groups.group2`)).common.name, 'group2: channel2');
                 assert.equal((await getObject(`${relayId}.groups.group4`)).common.name, 'group4: channel4');
                 await relay.control({ groups: [1, 1, 1, 1] });
-                const gone = async () => (await getObject(`${relayId}.groups.group2`)) === null;
+                // The adapter deletes group2, group3 and group4 one after the other, and then renames group1.
+                const left = async () => {
+                    const ids = ['group2', 'group3', 'group4'].flatMap(group => [`${relayId}.groups.${group}`,
+                        `${relayId}.groups.${group}.on`]);
+                    const objects = await Promise.all(ids.map(getObject));
+                    const states = await Promise.all(ids.map(getState));
+                    return ids.filter((id, i) => objects[i] || states[i]);
+                };
                 const deadline = Date.now() + 20000;
-                while (!(await gone())) {
-                    assert.ok(Date.now() < deadline, 'group2 is still there');
+                for (let found = await left(); found.length > 0; found = await left()) {
+                    assert.ok(Date.now() < deadline, `still there: ${found.join(', ')}`);
                     await sleep(200);
                 }
-                assert.equal(await getObject(`${relayId}.groups.group4.on`), null);
-                assert.equal(await getState(`${relayId}.groups.group4.on`), null);
-                assert.equal((await getObject(`${relayId}.groups.group1`)).common.name,
-                    'group1: channel1, channel2, channel3, channel4');
+                const name = async () => (await getObject(`${relayId}.groups.group1`)).common.name;
+                while ((await name()) !== 'group1: channel1, channel2, channel3, channel4') {
+                    assert.ok(Date.now() < deadline, `group1 is still named "${await name()}"`);
+                    await sleep(100);
+                }
                 await waitForState(`${relayId}.channels.channel4.group`, state => state.val === 'group1');
                 assert.deepEqual(harness.getLogs('error'), []);
             });

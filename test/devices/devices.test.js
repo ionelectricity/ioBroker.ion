@@ -226,7 +226,8 @@ const LABEL = 'iON Circuits "Workshop" at 127.0.0.1';
             // As the relay leaves the factory: a group per channel, channel3 in group3.
             assert.equal(state('channels.channel3.group'), 'group3');
             for (const n of [1, 2, 3, 4]) {
-                assert.equal(adapter.objects.get(`${device.id}.groups.group${n}`).common.name, `group${n}: channel${n}`);
+                const name = adapter.objects.get(`${device.id}.groups.group${n}`).common.name;
+                assert.equal(name, `group${n}: channel${n}`);
                 assert.equal(state(`groups.group${n}.reportedMode`), 'schedule');
                 assert.equal(state(`groups.group${n}.mode`), 'schedule');
                 assert.equal(state(`groups.group${n}.modeCause`), '');
@@ -372,7 +373,8 @@ const LABEL = 'iON Circuits "Workshop" at 127.0.0.1';
         it('switches a group in manual override, and acknowledges once the relay reports it', async () => {
             const { simulated, adapter, device, state } = await relay('--groups', '1,1,2,2');
             await adapter.userWrites(device, 'groups.group2.mode', 'manual_override');
-            assert.deepEqual(adapter.states.get(`${device.id}.groups.group2.mode`), { val: 'manual_override', ack: true });
+            assert.deepEqual(adapter.states.get(`${device.id}.groups.group2.mode`),
+                { val: 'manual_override', ack: true });
             assert.equal(state('groups.group2.reportedMode'), 'manual_override');
             assert.equal(state('groups.group2.on'), false);
 
@@ -400,7 +402,8 @@ const LABEL = 'iON Circuits "Workshop" at 127.0.0.1';
                 adapter.userWrites(device, 'groups.group2.mode', 'manual_override'),
                 adapter.userWrites(device, 'groups.group2.on', true),
             ]);
-            assert.deepEqual(adapter.states.get(`${device.id}.groups.group2.mode`), { val: 'manual_override', ack: true });
+            assert.deepEqual(adapter.states.get(`${device.id}.groups.group2.mode`),
+                { val: 'manual_override', ack: true });
             assert.deepEqual(adapter.states.get(`${device.id}.groups.group2.on`), { val: true, ack: true });
             assert.deepEqual((await simulated.state()).on, [true, true, true, true]);
             assert.deepEqual(adapter.warnings(), []);
@@ -456,8 +459,8 @@ const LABEL = 'iON Circuits "Workshop" at 127.0.0.1';
             await adapter.userWrites(device, 'groups.group2.mode', 'manual_override');
             await simulated.control({ groups: [1, 1, 1, 1] });
             await adapter.userWrites(device, 'groups.group2.on', true);
-            assert.deepEqual(adapter.warnings(), [`${LABEL}: group2 has no channels, so it doesn't exist. The relay's ` +
-                'groups: group1. The channels were regrouped; its objects go with the next reading.']);
+            assert.deepEqual(adapter.warnings(), [`${LABEL}: group2 has no channels, so it doesn't exist. The ` +
+                "relay's groups: group1. The channels were regrouped; its objects go with the next reading."]);
             assert.deepEqual((await simulated.state()).commands.map(c => c.path), ['/api/relays/modes']);
         });
 
@@ -512,8 +515,8 @@ const LABEL = 'iON Circuits "Workshop" at 127.0.0.1';
             assert.equal(state('groups.group2.on'), false); // the protection opened the relays
 
             const locked = `${LABEL}: group2 is locked: a protection tripped (fault_overvoltage). It takes no ` +
-                `command until it is released. Once the cause is dealt with, press ${device.id}.groups.group2.release to ` +
-                'release it.';
+                'command until it is released. Once the cause is dealt with, press ' +
+                `${device.id}.groups.group2.release to release it.`;
             await adapter.userWrites(device, 'groups.group2.on', true);
             assert.deepEqual(adapter.states.get(`${device.id}.groups.group2.on`), { val: false, ack: true });
             await adapter.userWrites(device, 'groups.group2.mode', 'manual_override'); // would release it: refused

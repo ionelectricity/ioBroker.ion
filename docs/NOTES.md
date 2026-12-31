@@ -50,6 +50,8 @@ New tests: the tree under `channels` and `groups` with nothing numbered in ids o
 
 # Notes: the adapter on ion-lan 0.2.0 (relay groups)
 
+These are November's notes, kept as they were: their repositories and commands are from before ion-lan was split. Version 1.0.0's notes above have the current ones.
+
 Branch `marathon/pip-npm-drivers`, November 2026 (prompts repository: `pip-npm-drivers/`). October left steps 1 and 2 of 6 on GitHub (`4410ef7`: settings, objects, one loop per device); step 3 was only on a Mac. Since then the relay firmware replaced its two build variants with **relay groups**: each of the four channels is in one of up to four groups, the group's channels switch together, and each group has a mode. ion-lan 0.2.0 follows the firmware, and the adapter follows ion-lan; there are no users, so nothing is migrated.
 
 ## Plan
