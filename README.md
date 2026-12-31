@@ -16,21 +16,21 @@ git clone -b marathon/open-github-issues-ion-lan-strings-js https://github.com/i
 git clone https://github.com/ionelectricity/ioBroker.ion.git
 cd ioBroker.ion
 npm install --no-save ../ion-lan-js/ionelectricity-lan-0.3.0.tgz
-npm pack                                                    # iobroker.ion-1.0.0.tgz
+npm pack                                                    # iobroker.ion-0.2.0.tgz
 ```
 
-Version 1.0.0 needs @ionelectricity/lan 0.3, which names channels and relay groups by id. It is on the branch of [ion-lan-js#2](https://github.com/ionelectricity/ion-lan-js/pull/2) until that pull request is merged, and then on `main`: leave out `-b marathon/open-github-issues-ion-lan-strings-js`. With an older @ionelectricity/lan the adapter doesn't start, and the ioBroker log says which version it needs.
+Version 0.2.0 needs @ionelectricity/lan 0.3, which names channels and relay groups by id. It is on the branch of [ion-lan-js#2](https://github.com/ionelectricity/ion-lan-js/pull/2) until that pull request is merged, and then on `main`: leave out `-b marathon/open-github-issues-ion-lan-strings-js`. With an older @ionelectricity/lan the adapter doesn't start, and the ioBroker log says which version it needs.
 
-Copy `iobroker.ion-1.0.0.tgz` to the ioBroker host, then install it and add an instance:
+Copy `iobroker.ion-0.2.0.tgz` to the ioBroker host, then install it and add an instance:
 
 ```sh
-iobroker url /path/to/iobroker.ion-1.0.0.tgz
+iobroker url /path/to/iobroker.ion-0.2.0.tgz
 iobroker add ion
 ```
 
 Or add the instance in the admin's Adapters page once the adapter is installed. The adapter needs js-controller 6.0.11 or later and admin 7.0.23 or later.
 
-Coming from version 0.1.0? The relay's states have new ids: see [Changes in version 1.0.0](#changes-in-version-100).
+Coming from version 0.1.0? The relay's states have new ids: see [Changes in version 0.2.0](#changes-in-version-020).
 
 ## Settings
 
@@ -122,11 +122,11 @@ A protection that trips (`fault`) or a switch on the relay's panel (`local_contr
 
 An installer can move the channels between groups at any time. The adapter notices it at the next reading (the package reads the relay's group map again at once when the set of groups changes, and otherwise at least every minute), logs the new groups, such as `group1 (channel1, channel2); group2 (channel3, channel4)`, makes the objects of new groups, renames the ones whose channels changed, and deletes those of groups that are gone, also when they went while the adapter was stopped.
 
-## Changes in version 1.0.0
+## Changes in version 0.2.0
 
-Version 1.0.0 names channels and relay groups by id, never by number ([ion-lan#7](https://github.com/ionelectricity/ion-lan/issues/7)), as @ionelectricity/lan 0.3 does, and uses the products' December names, iON Circuits and HANblue®. There are no users yet, so nothing is migrated:
+Version 0.2.0 names channels and relay groups by id, never by number ([ion-lan#7](https://github.com/ionelectricity/ion-lan/issues/7)), as @ionelectricity/lan 0.3 does, and uses the products' December names, iON Circuits and HANblue®. There are no users yet, so nothing is migrated:
 
-| Version 0.1.0 | Version 1.0.0 |
+| Version 0.1.0 | Version 0.2.0 |
 |---|---|
 | `relay_….channel1` to `relay_….channel4`, each with `voltage`, `power` and the other measurements | `relay_….channels.channel1` to `relay_….channels.channel4`, with the same states |
 | `relay_….group1` to `relay_….group4`, each with `on`, `mode`, `reportedMode`, `modeCause`, `locked` and `release` | `relay_….groups.group1` to `relay_….groups.group4`, with the same states |
@@ -141,13 +141,13 @@ The HANblue® states keep their ids. Users of version 0.1.0 change three things:
 
 - **Scripts, VIS views and other adapters' settings** that name a relay's states: `group1.on` becomes `groups.group1.on`, and `channel1.power` becomes `channels.channel1.power`. A script that compares a channel's `group` with a number compares it with the id, such as `'group1'`.
 - **History settings** (history, InfluxDB or SQL adapters) belong to a state, so set them again on the new states. The data recorded under the old ids stays under them.
-- **The old objects stay.** Version 1.0.0 doesn't delete 0.1.0's objects, and they stop updating. Stop the instance, delete each relay's device object (`ion.0.relay_…`) in the admin's Objects page, and start the instance again: the adapter makes the device's objects anew.
+- **The old objects stay.** Version 0.2.0 doesn't delete 0.1.0's objects, and they stop updating. Stop the instance, delete each relay's device object (`ion.0.relay_…`) in the admin's Objects page, and start the instance again: the adapter makes the device's objects anew.
 
 ## Changelog
 
-### 1.0.0
+### 0.2.0
 
-- Channels and relay groups are named by id, never numbered (ion-lan#7): the relay's states are under `channels.channel1` to `channels.channel4` and `groups.group1` to `groups.group4`, a channel's `group` holds the group's id, and a group state written with a number gets a warning that names the state to write. See [Changes in version 1.0.0](#changes-in-version-100).
+- Channels and relay groups are named by id, never numbered (ion-lan#7): the relay's states are under `channels.channel1` to `channels.channel4` and `groups.group1` to `groups.group4`, a channel's `group` holds the group's id, and a group state written with a number gets a warning that names the state to write. See [Changes in version 0.2.0](#changes-in-version-020).
 - `@ionelectricity/lan` 0.3.0 from ion-lan-js, which replaced the archived ion-lan repository; the adapter doesn't start with 0.2.
 - The products' December names: iON Circuits (the iON 4-Circuit Smart Relay) and HANblue®.
 

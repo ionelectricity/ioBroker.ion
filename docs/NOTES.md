@@ -1,6 +1,6 @@
-# Notes: version 1.0.0 (December 2026)
+# Notes: version 0.2.0 (December 2026)
 
-Work notes of the December marathon, unit `open-github-issues/integration-iobroker-ion` (kiro-web sampaio96 "December marathon f1c47b32" (sub-agent iobroker)), branch `marathon/integration-iobroker-ion`. The user-facing description is the [README](../README.md), whose "Changes in version 1.0.0" lists every change, old and new.
+Work notes of the December marathon, unit `open-github-issues/integration-iobroker-ion` (kiro-web sampaio96 "December marathon f1c47b32" (sub-agent iobroker)), branch `marathon/integration-iobroker-ion`. The user-facing description is the [README](../README.md), whose "Changes in version 0.2.0" lists every change, old and new.
 
 ## What changed
 
@@ -8,7 +8,7 @@ Work notes of the December marathon, unit `open-github-issues/integration-iobrok
 - **Ids in the adapter's own objects too**, since ion-lan#7 says no driver may number channels or groups. The relay's channels are `channels.channel1` to `channels.channel4` and its groups `groups.group1` to `groups.group4` (folders `channels` and `groups`; 0.1.0 had `channel1` and `group1` next to the device's own states). A channel's `group` state holds the group's id, a string (`"group1"`), where 0.1.0 had a number. Object names, log lines and warnings name ids: "channel1", "group1: channel1, channel2", "group2 is locked: …", "group1 (channel1, channel2); group2 (channel3, channel4)".
 - **Numbers refused.** The subscriptions take any name in the group's place (`*.groups.*.on`, `.mode`, `.release`), so a write to `groups.2.on` reaches the adapter, which sends nothing and warns: `There is no group "2" in relay_….groups.2.on: the groups are group1 to group4. Groups are named, not numbered: write relay_….groups.group2.on, not relay_….groups.2.on.` Near misses (`group_2`, the relay's own key, `Group2`, `group-2`, `group 2`) get "Did you mean relay_….groups.group2.on?". A group the relay doesn't have gets "group3 has no channels, so it doesn't exist. The relay's groups: group1, group2." (with "The channels were regrouped; its objects go with the next reading." when it existed at the last reading).
 - **Error advice in the adapter's terms.** The adapter's own messages name the state to write (`….groups.group2.mode`, `….groups.group2.release`). Where a message of the package reaches the log unchanged, `inAdapterTerms` turns its `setMode(RelayMode.MANUAL_OVERRIDE, 'group2')` into "write manual_override to relay_….groups.group2.mode", and its `read()` advice into "The next reading shows …".
-- **Names**, after BRANDS.md's December names: iON Circuits (the iON 4-Circuit Smart Relay, in the README's first line and the `package.json` description) and HANblue® in prose: `io-package.json` `titleLang`, `desc` and `news` in all eleven languages, the settings page, the relay's device object (`desc`), the log label (`iON Circuits "Workshop" at 192.168.1.50`) and the log lines. Keywords and identifiers keep plain `HANblue`; `iON Circuits` is a new keyword. Version 1.0.0 in `package.json` and `io-package.json`, with its `common.news` entry.
+- **Names**, after BRANDS.md's December names: iON Circuits (the iON 4-Circuit Smart Relay, in the README's first line and the `package.json` description) and HANblue® in prose: `io-package.json` `titleLang`, `desc` and `news` in all eleven languages, the settings page, the relay's device object (`desc`), the log label (`iON Circuits "Workshop" at 192.168.1.50`) and the log lines. Keywords and identifiers keep plain `HANblue`; `iON Circuits` is a new keyword. Version 0.2.0 in `package.json` and `io-package.json`, with its `common.news` entry.
 - **Unchanged:** the HANblue® objects (phases `L1` to `L3` and tariffs `tariff1` to `tariff6` keep their numbers), the device ids (`relay_…`, `hanblue_…`), the adapter name `ion`, the settings and their `native` keys, the commands' values and the lock rules.
 
 ## How to test
@@ -35,7 +35,7 @@ New tests: the tree under `channels` and `groups` with nothing numbered in ids o
 - **Prototype keys** are names like any other: group ids are checked against the package's `Group` list, and only checked ids are looked up in the package's group objects.
 - **Channels** are read-only states, so no input names a channel, and there is no channel counterpart of the group refusal.
 - **Messages start with the id in lower case** ("group2 is locked: …"), as the package's do; ids are case-sensitive, so `Group2` is refused, with "Did you mean".
-- **Version 1.0.0**: the major part of 0.1.0 is 0, and the next major version is 1.0.0.
+- **Version 0.2.0**, not 1.0.0 (changed in the review): a breaking change in a 0.x version bumps the minor part, as @ionelectricity/lan did (0.2 to 0.3) and as the other drivers did for the same change (ion-home-assistant, ion-telegraf and ion-venus-os from 0.2 to 0.3; ion-node-red, already past 1, from 3 to 4). 1.0.0 would declare the objects stable, which is better left to the first published version.
 - **Translations**: product names stay as they are in every language. German uses its compound rule (`iON-Circuits-Relais`, `HANblue®-Zählerleser`, like 0.1.0's `HANblue-Zählerleser`), Dutch `iON Circuits-relais`, Portuguese is European Portuguese.
 - **The URLs are right now.** November's notes say `github.com/ionelectricity/ioBroker.ion` didn't exist; the repository is there now, so `package.json` and `io-package.json` keep those URLs.
 
@@ -50,7 +50,7 @@ New tests: the tree under `channels` and `groups` with nothing numbered in ids o
 
 # Notes: the adapter on ion-lan 0.2.0 (relay groups)
 
-These are November's notes, kept as they were: their repositories and commands are from before ion-lan was split. Version 1.0.0's notes above have the current ones.
+These are November's notes, kept as they were: their repositories and commands are from before ion-lan was split. Version 0.2.0's notes above have the current ones.
 
 Branch `marathon/pip-npm-drivers`, November 2026 (prompts repository: `pip-npm-drivers/`). October left steps 1 and 2 of 6 on GitHub (`4410ef7`: settings, objects, one loop per device); step 3 was only on a Mac. Since then the relay firmware replaced its two build variants with **relay groups**: each of the four channels is in one of up to four groups, the group's channels switch together, and each group has a mode. ion-lan 0.2.0 follows the firmware, and the adapter follows ion-lan; there are no users, so nothing is migrated.
 
