@@ -1,7 +1,7 @@
 {
   "name": "iobroker.ion",
-  "version": "0.1.0",
-  "description": "iON Smart Relays and HANblue meter readers in ioBroker, over the local network",
+  "version": "1.0.0",
+  "description": "iON Circuits relays (the iON 4-Circuit Smart Relay) and HANblue® meter readers in ioBroker, over the local network",
   "author": {
     "name": "Semitrónica"
   },
@@ -10,6 +10,7 @@
   "keywords": [
     "ioBroker",
     "iON",
+    "iON Circuits",
     "smart relay",
     "HANblue",
     "energy",
@@ -25,7 +26,7 @@
   },
   "dependencies": {
     "@iobroker/adapter-core": "^3.4.3",
-    "@ionelectricity/lan": "^0.2.0"
+    "@ionelectricity/lan": "^0.3.0"
   },
   "bundleDependencies": [
     "@ionelectricity/lan"
