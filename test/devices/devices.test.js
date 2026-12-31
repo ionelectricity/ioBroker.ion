@@ -1,11 +1,11 @@
 'use strict';
 
 /*
- * The device loops and the relay's commands against the simulated devices from the ion-lan repository, through a
- * stand-in adapter.
+ * The device loops and the relay's commands against the simulated devices of ion-lan-simulator, through a stand-in
+ * adapter.
  *
- * The simulator is ion-lan's simulator/ion_sim.py: ION_LAN_SIMULATOR names it, and by default it is in the ion-lan
- * repository next to this one. The tests are skipped when it or python3 is missing.
+ * The simulator is ion-lan-simulator's simulator/ion_sim.py: ION_LAN_SIMULATOR names it, and by default it is in a
+ * checkout of ion-lan-simulator next to this repository. The tests are skipped when it or python3 (PYTHON) is missing.
  */
 
 const assert = require('node:assert/strict');
@@ -17,7 +17,8 @@ const readline = require('node:readline');
 const { HanblueDevice, RelayDevice } = require('../../lib/devices');
 const { deviceId } = require('../../lib/objects');
 
-const SIMULATOR = process.env.ION_LAN_SIMULATOR || path.resolve(__dirname, '../../../ion-lan/simulator/ion_sim.py');
+const SIMULATOR = process.env.ION_LAN_SIMULATOR ||
+    path.resolve(__dirname, '../../../ion-lan-simulator/simulator/ion_sim.py');
 const PYTHON = process.env.PYTHON || 'python3';
 const CAN_SIMULATE = fs.existsSync(SIMULATOR) && spawnSync(PYTHON, ['--version']).status === 0;
 
@@ -170,7 +171,7 @@ const relaySettings = (port, values = {}) => ({
     clientCert: undefined, clientKey: undefined, ...values,
 });
 
-const LABEL = 'iON Smart Relay "Workshop" at 127.0.0.1';
+const LABEL = 'iON Circuits "Workshop" at 127.0.0.1';
 
 (CAN_SIMULATE ? describe : describe.skip)('devices, against the simulated devices', function () {
     this.timeout(30000);
@@ -218,52 +219,67 @@ const LABEL = 'iON Smart Relay "Workshop" at 127.0.0.1';
             assert.equal(state('serialNumber'), 'SIM00001');
             assert.equal(state('firmwareVersion'), '2.3.0');
             assert.equal(state('controllerVersion'), '1.4.2');
-            assert.ok(state('channel1.voltage') > 220 && state('channel1.voltage') < 240, `${state('channel1.voltage')}`);
-            assert.ok(state('channel2.power') < 0); // the simulated inverter on channel 2 exports
-            assert.equal(state('channel3.on'), false); // channel 3's relay is off
-            assert.equal(state('channel3.group'), 3); // as the relay leaves the factory: a group per channel
+            const voltage = state('channels.channel1.voltage');
+            assert.ok(voltage > 220 && voltage < 240, `${voltage}`);
+            assert.ok(state('channels.channel2.power') < 0); // the simulated inverter on channel2 exports
+            assert.equal(state('channels.channel3.on'), false); // channel3's relay is off
+            // As the relay leaves the factory: a group per channel, channel3 in group3.
+            assert.equal(state('channels.channel3.group'), 'group3');
             for (const n of [1, 2, 3, 4]) {
-                assert.equal(adapter.objects.get(`${device.id}.group${n}`).common.name, `Group ${n}: channel ${n}`);
-                assert.equal(state(`group${n}.reportedMode`), 'schedule');
-                assert.equal(state(`group${n}.mode`), 'schedule');
-                assert.equal(state(`group${n}.modeCause`), '');
-                assert.equal(state(`group${n}.locked`), false);
-                assert.equal(adapter.objects.get(`${device.id}.group${n}.release`).common.role, 'button');
+                assert.equal(adapter.objects.get(`${device.id}.groups.group${n}`).common.name, `group${n}: channel${n}`);
+                assert.equal(state(`groups.group${n}.reportedMode`), 'schedule');
+                assert.equal(state(`groups.group${n}.mode`), 'schedule');
+                assert.equal(state(`groups.group${n}.modeCause`), '');
+                assert.equal(state(`groups.group${n}.locked`), false);
+                assert.equal(adapter.objects.get(`${device.id}.groups.group${n}.release`).common.role, 'button');
             }
-            assert.equal(state('group1.on'), true);
-            assert.equal(state('group3.on'), false);
-            assert.equal(adapter.states.get(`${device.id}.group3.on`).ack, true);
+            assert.equal(state('groups.group1.on'), true);
+            assert.equal(state('groups.group3.on'), false);
+            assert.equal(adapter.states.get(`${device.id}.groups.group3.on`).ack, true);
             assert.equal(adapter.objects.get(device.id).type, 'device');
-            assert.equal(adapter.objects.get(`${device.id}.channel4`).common.name, 'Channel 4');
+            assert.equal(adapter.objects.get(device.id).common.desc, 'iON Circuits');
+            assert.equal(adapter.objects.get(`${device.id}.channels`).type, 'folder');
+            assert.equal(adapter.objects.get(`${device.id}.groups`).type, 'folder');
+            assert.equal(adapter.objects.get(`${device.id}.channels.channel4`).common.name, 'channel4');
+            // Channels and groups are named by id, never numbered: no .1., no _1 and nothing named "Channel 1".
+            const below = [...adapter.objects.keys(), ...adapter.states.keys()].map(id => id.slice(device.id.length));
+            assert.deepEqual(below.filter(id => /\.\d+(\.|$)|_\d|^\.(channel|group)\d/.test(id)), []);
+            const names = [...adapter.objects.values()].map(object => object.common.name);
+            assert.deepEqual(names.filter(name => /(channel|group)s? \d/i.test(name)), []);
             assert.deepEqual(adapter.logs, []);
         });
 
         it('has objects only for the groups that exist', async () => {
             const { adapter, device, state } = await relay('--groups', '1,1,1,2');
-            assert.equal(adapter.objects.get(`${device.id}.group1`).common.name, 'Group 1: channels 1, 2, 3');
-            assert.equal(adapter.objects.get(`${device.id}.group2`).common.name, 'Group 2: channel 4');
+            assert.equal(adapter.objects.get(`${device.id}.groups.group1`).common.name,
+                'group1: channel1, channel2, channel3');
+            assert.equal(adapter.objects.get(`${device.id}.groups.group2`).common.name, 'group2: channel4');
             assert.equal([...adapter.objects.keys()].some(id => /\.group[34]/.test(id)), false);
-            assert.deepEqual([1, 2, 3, 4].map(n => state(`channel${n}.group`)), [1, 1, 1, 2]);
+            assert.deepEqual([1, 2, 3, 4].map(n => state(`channels.channel${n}.group`)),
+                ['group1', 'group1', 'group1', 'group2']);
         });
 
         it('makes and removes group objects when an installer regroups the channels', async () => {
             const { simulated, adapter, device, state } = await relay('--groups', '1,1,1,2');
-            await simulated.control({ groups: [1, 2, 2, 3] });
-            await waitFor(() => adapter.objects.has(`${device.id}.group3`));
-            assert.equal(adapter.objects.get(`${device.id}.group2`).common.name, 'Group 2: channels 2, 3');
-            assert.equal(adapter.objects.get(`${device.id}.group3`).common.name, 'Group 3: channel 4');
-            await waitFor(() => state('group3.reportedMode') === 'schedule');
-            assert.equal(state('channel4.group'), 3);
+            await simulated.control({ groups: [1, 2, 2, 3] }); // the simulator's own test interface numbers them
+            await waitFor(() => adapter.objects.has(`${device.id}.groups.group3`));
+            assert.equal(adapter.objects.get(`${device.id}.groups.group2`).common.name, 'group2: channel2, channel3');
+            assert.equal(adapter.objects.get(`${device.id}.groups.group3`).common.name, 'group3: channel4');
+            await waitFor(() => state('groups.group3.reportedMode') === 'schedule');
+            assert.equal(state('channels.channel4.group'), 'group3');
 
             await simulated.control({ groups: [1, 1, 1, 1] });
-            await waitFor(() => !adapter.objects.has(`${device.id}.group2`));
+            await waitFor(() => !adapter.objects.has(`${device.id}.groups.group2`));
             const left = [...adapter.objects.keys(), ...adapter.states.keys()].filter(id => /\.group[234]/.test(id));
             assert.deepEqual(left, []);
-            assert.equal(adapter.objects.get(`${device.id}.group1`).common.name, 'Group 1: channels 1, 2, 3, 4');
+            assert.equal(adapter.objects.get(`${device.id}.groups.group1`).common.name,
+                'group1: channel1, channel2, channel3, channel4');
+            assert.deepEqual([1, 2, 3, 4].map(n => state(`channels.channel${n}.group`)),
+                ['group1', 'group1', 'group1', 'group1']);
             assert.deepEqual(adapter.logged('info'), [
-                `${LABEL}: the channels are in other groups now: Group 1 channel 1; Group 2 channels 2, 3; ` +
-                    'Group 3 channel 4',
-                `${LABEL}: the channels are in other groups now: Group 1 channels 1, 2, 3, 4`,
+                `${LABEL}: the channels are in other groups now: group1 (channel1); group2 (channel2, channel3); ` +
+                    'group3 (channel4)',
+                `${LABEL}: the channels are in other groups now: group1 (channel1, channel2, channel3, channel4)`,
             ]);
             assert.deepEqual(adapter.warnings(), []);
         });
@@ -273,19 +289,23 @@ const LABEL = 'iON Smart Relay "Workshop" at 127.0.0.1';
             const adapter = new StandInAdapter();
             const id = deviceId('relay', relaySettings(simulated.port));
             for (const object of [
-                { _id: `${id}.group3`, type: 'channel', common: { name: 'Group 3: channel 3' } },
-                { _id: `${id}.group3.on`, type: 'state', common: { name: 'On' } },
-                { _id: `${id}.channel3`, type: 'channel', common: { name: 'Channel 3' } },
+                { _id: `${id}.groups.group3`, type: 'channel', common: { name: 'group3: channel3' } },
+                { _id: `${id}.groups.group3.on`, type: 'state', common: { name: 'On' } },
+                { _id: `${id}.channels.channel3`, type: 'channel', common: { name: 'channel3' } },
             ]) {
                 adapter.objects.set(object._id, object);
             }
-            adapter.states.set(`${id}.group3.on`, { val: true, ack: true });
+            adapter.states.set(`${id}.groups.group3.on`, { val: true, ack: true });
             await started(RelayDevice, relaySettings(simulated.port), { adapter });
-            assert.equal(adapter.objects.has(`${id}.group3`), false);
-            assert.equal(adapter.objects.has(`${id}.group3.on`), false);
-            assert.equal(adapter.states.has(`${id}.group3.on`), false);
-            assert.ok(adapter.objects.has(`${id}.channel3`));
-            assert.ok(adapter.objects.has(`${id}.group2.on`));
+            assert.equal(adapter.objects.has(`${id}.groups.group3`), false);
+            assert.equal(adapter.objects.has(`${id}.groups.group3.on`), false);
+            assert.equal(adapter.states.has(`${id}.groups.group3.on`), false);
+            assert.ok(adapter.objects.has(`${id}.channels.channel3`));
+            assert.ok(adapter.objects.has(`${id}.groups.group2.on`));
+            assert.deepEqual(adapter.logged('info'), [
+                `${LABEL}: the channels are in other groups now: ` +
+                    'group1 (channel1, channel2); group2 (channel3, channel4)',
+            ]);
         });
 
         it('warns once about a refused passcode, and says when the relay answers again', async () => {
@@ -310,7 +330,7 @@ const LABEL = 'iON Smart Relay "Workshop" at 127.0.0.1';
             await waitFor(() => adapter.value(`${device.id}.reachable`) === true);
             assert.equal(adapter.warnings().length, 1, adapter.warnings().join('\n'));
             assert.match(adapter.warnings()[0], /still starting/);
-            assert.equal(adapter.value(`${device.id}.group1.reportedMode`), 'schedule');
+            assert.equal(adapter.value(`${device.id}.groups.group1.reportedMode`), 'schedule');
         });
 
         it('reads a HANblue, with its phases and tariffs', async () => {
@@ -336,7 +356,7 @@ const LABEL = 'iON Smart Relay "Workshop" at 127.0.0.1';
             assert.equal(adapter.value(`${device.id}.reachable`), false);
             await sleep(800); // a few more tries
             assert.equal(adapter.warnings().length, 1, adapter.warnings().join('\n'));
-            assert.equal(adapter.objects.get(`${device.id}.channel1`), undefined); // no channels until it answers
+            assert.equal(adapter.objects.get(`${device.id}.channels.channel1`), undefined); // nothing until it answers
         });
 
         it('stops reading when it is stopped', async () => {
@@ -351,18 +371,18 @@ const LABEL = 'iON Smart Relay "Workshop" at 127.0.0.1';
     describe('commands', () => {
         it('switches a group in manual override, and acknowledges once the relay reports it', async () => {
             const { simulated, adapter, device, state } = await relay('--groups', '1,1,2,2');
-            await adapter.userWrites(device, 'group2.mode', 'manual_override');
-            assert.deepEqual(adapter.states.get(`${device.id}.group2.mode`), { val: 'manual_override', ack: true });
-            assert.equal(state('group2.reportedMode'), 'manual_override');
-            assert.equal(state('group2.on'), false);
+            await adapter.userWrites(device, 'groups.group2.mode', 'manual_override');
+            assert.deepEqual(adapter.states.get(`${device.id}.groups.group2.mode`), { val: 'manual_override', ack: true });
+            assert.equal(state('groups.group2.reportedMode'), 'manual_override');
+            assert.equal(state('groups.group2.on'), false);
 
-            await adapter.userWrites(device, 'group2.on', true);
-            assert.deepEqual(adapter.states.get(`${device.id}.group2.on`), { val: true, ack: true });
+            await adapter.userWrites(device, 'groups.group2.on', true);
+            assert.deepEqual(adapter.states.get(`${device.id}.groups.group2.on`), { val: true, ack: true });
             assert.deepEqual((await simulated.state()).on, [true, true, true, true]);
-            await waitFor(() => state('channel3.on') === true && state('channel4.on') === true);
+            await waitFor(() => state('channels.channel3.on') === true && state('channels.channel4.on') === true);
 
-            await adapter.userWrites(device, 'group2.on', 'off'); // what a script may write
-            assert.deepEqual(adapter.states.get(`${device.id}.group2.on`), { val: false, ack: true });
+            await adapter.userWrites(device, 'groups.group2.on', 'off'); // what a script may write
+            assert.deepEqual(adapter.states.get(`${device.id}.groups.group2.on`), { val: false, ack: true });
             assert.deepEqual((await simulated.state()).on, [true, true, false, false]);
             const commands = (await simulated.state()).commands.map(c => `${c.method} ${c.path} ${JSON.stringify(c.body)}`);
             assert.deepEqual(commands, [
@@ -377,116 +397,174 @@ const LABEL = 'iON Smart Relay "Workshop" at 127.0.0.1';
             const { simulated, adapter, device } = await relay('--groups', '1,1,2,2');
             // A script that sets the mode and switches the group without waiting in between.
             await Promise.all([
-                adapter.userWrites(device, 'group2.mode', 'manual_override'),
-                adapter.userWrites(device, 'group2.on', true),
+                adapter.userWrites(device, 'groups.group2.mode', 'manual_override'),
+                adapter.userWrites(device, 'groups.group2.on', true),
             ]);
-            assert.deepEqual(adapter.states.get(`${device.id}.group2.mode`), { val: 'manual_override', ack: true });
-            assert.deepEqual(adapter.states.get(`${device.id}.group2.on`), { val: true, ack: true });
+            assert.deepEqual(adapter.states.get(`${device.id}.groups.group2.mode`), { val: 'manual_override', ack: true });
+            assert.deepEqual(adapter.states.get(`${device.id}.groups.group2.on`), { val: true, ack: true });
             assert.deepEqual((await simulated.state()).on, [true, true, true, true]);
             assert.deepEqual(adapter.warnings(), []);
         });
 
+        it('refuses a group named by number or by anything but its id, and sends nothing', async () => {
+            const { simulated, adapter, device, state } = await relay('--groups', '1,1,2,2');
+            const groups = 'the groups are group1 to group4.';
+            await adapter.userWrites(device, 'groups.2.on', true);
+            const numbered = `${LABEL}: There is no group "2" in ${device.id}.groups.2.on: ${groups} Groups are ` +
+                `named, not numbered: write ${device.id}.groups.group2.on, not ${device.id}.groups.2.on.`;
+            assert.deepEqual(adapter.warnings(), [numbered]);
+            await adapter.userWrites(device, 'groups.2.on', true); // the same again: logged at debug only
+            assert.deepEqual(adapter.warnings(), [numbered]);
+            assert.ok(adapter.logged('debug').includes(numbered));
+
+            await adapter.userWrites(device, 'groups.group_2.mode', 'manual_override'); // the relay's own key
+            await adapter.userWrites(device, 'groups.Group1.release', true);
+            await adapter.userWrites(device, 'groups.__proto__.on', true);
+            await adapter.userWrites(device, 'groups.constructor.mode', 'schedule');
+            await adapter.userWrites(device, 'groups.group5.on', false);
+            assert.deepEqual(adapter.warnings().slice(1), [
+                `${LABEL}: There is no group "group_2" in ${device.id}.groups.group_2.mode: ${groups} Did you mean ` +
+                    `${device.id}.groups.group2.mode?`,
+                `${LABEL}: There is no group "Group1" in ${device.id}.groups.Group1.release: ${groups} Did you mean ` +
+                    `${device.id}.groups.group1.release?`,
+                `${LABEL}: There is no group "__proto__" in ${device.id}.groups.__proto__.on: ${groups}`,
+                `${LABEL}: There is no group "constructor" in ${device.id}.groups.constructor.mode: ${groups}`,
+                `${LABEL}: There is no group "group5" in ${device.id}.groups.group5.on: ${groups}`,
+            ]);
+            assert.deepEqual((await simulated.state()).commands, []);
+            assert.equal(state('groups.group2.mode'), 'schedule');
+            assert.deepEqual(adapter.states.get(`${device.id}.groups.2.on`), { val: true, ack: false }); // left alone
+            assert.equal([...adapter.objects.keys()].some(id => /groups\.(2|group_2|Group1|group5)/.test(id)), false);
+        });
+
+        it('refuses a group that has no channels, and names the relay\'s groups', async () => {
+            const { simulated, adapter, device } = await relay('--groups', '1,1,2,2');
+            await adapter.userWrites(device, 'groups.group3.on', true);
+            await adapter.userWrites(device, 'groups.group3.mode', 'manual_override');
+            await adapter.userWrites(device, 'groups.group4.release', true);
+            const why = group => `${LABEL}: ${group} has no channels, so it doesn't exist. The relay's groups: ` +
+                'group1, group2.';
+            assert.deepEqual(adapter.warnings(), [why('group3'), why('group3'), why('group4')]);
+            assert.deepEqual((await simulated.state()).commands, []);
+            assert.equal(adapter.objects.has(`${device.id}.groups.group3`), false);
+        });
+
+        it('says when a group went because the channels were regrouped since the last reading', async () => {
+            const simulated = await simulator('relay', '--refresh', '0.2', '--groups', '1,1,2,2');
+            // One reading, at the start, and no other within the test.
+            const { adapter, device } = await started(RelayDevice, relaySettings(simulated.port), { interval: 60 });
+            await adapter.userWrites(device, 'groups.group2.mode', 'manual_override');
+            await simulated.control({ groups: [1, 1, 1, 1] });
+            await adapter.userWrites(device, 'groups.group2.on', true);
+            assert.deepEqual(adapter.warnings(), [`${LABEL}: group2 has no channels, so it doesn't exist. The relay's ` +
+                'groups: group1. The channels were regrouped; its objects go with the next reading.']);
+            assert.deepEqual((await simulated.state()).commands.map(c => c.path), ['/api/relays/modes']);
+        });
+
         it('refuses to switch a group on its schedule, once, and puts the state back', async () => {
             const { simulated, adapter, device } = await relay();
-            await adapter.userWrites(device, 'group3.on', true);
-            assert.deepEqual(adapter.states.get(`${device.id}.group3.on`), { val: false, ack: true });
-            const warning = `${LABEL}: Group 3 is switched by hand only in manual override, and it is in schedule. ` +
-                `Set ${device.id}.group3.mode to manual_override first.`;
+            await adapter.userWrites(device, 'groups.group3.on', true);
+            assert.deepEqual(adapter.states.get(`${device.id}.groups.group3.on`), { val: false, ack: true });
+            const warning = `${LABEL}: group3 is switched by hand only in manual override, and it is in schedule. ` +
+                `Set ${device.id}.groups.group3.mode to manual_override first.`;
             assert.deepEqual(adapter.warnings(), [warning]);
-            await adapter.userWrites(device, 'group3.on', true); // the same again: logged at debug only
+            await adapter.userWrites(device, 'groups.group3.on', true); // the same again: logged at debug only
             assert.deepEqual(adapter.warnings(), [warning]);
             assert.ok(adapter.logged('debug').includes(warning));
-            await adapter.userWrites(device, 'group3.on', 'maybe');
-            assert.equal(adapter.warnings().at(-1), `${LABEL}: ${device.id}.group3.on takes true or false, not "maybe".`);
-            assert.deepEqual(adapter.states.get(`${device.id}.group3.on`), { val: false, ack: true });
+            await adapter.userWrites(device, 'groups.group3.on', 'maybe');
+            assert.equal(adapter.warnings().at(-1),
+                `${LABEL}: ${device.id}.groups.group3.on takes true or false, not "maybe".`);
+            assert.deepEqual(adapter.states.get(`${device.id}.groups.group3.on`), { val: false, ack: true });
             assert.deepEqual((await simulated.state()).commands, []);
         });
 
         it('sets a group\'s mode, and refuses a mode the relay only reports', async () => {
             const { simulated, adapter, device, state } = await relay();
-            await adapter.userWrites(device, 'group1.mode', 'managed');
-            assert.deepEqual(adapter.states.get(`${device.id}.group1.mode`), { val: 'managed', ack: true });
-            assert.equal(state('group1.reportedMode'), 'managed');
+            await adapter.userWrites(device, 'groups.group1.mode', 'managed');
+            assert.deepEqual(adapter.states.get(`${device.id}.groups.group1.mode`), { val: 'managed', ack: true });
+            assert.equal(state('groups.group1.reportedMode'), 'managed');
             assert.equal((await simulated.state()).modes.group_1, 'managed');
 
             await simulated.control({ chip_mode: { 1: 'managed_demandcontrol' } });
-            await waitFor(() => state('group1.modeCause') === 'demandcontrol');
-            assert.equal(state('group1.mode'), 'managed');
+            await waitFor(() => state('groups.group1.modeCause') === 'demandcontrol');
+            assert.equal(state('groups.group1.mode'), 'managed');
 
-            await adapter.userWrites(device, 'group1.mode', 'schedule_override');
-            assert.deepEqual(adapter.states.get(`${device.id}.group1.mode`), { val: 'managed', ack: true });
+            await adapter.userWrites(device, 'groups.group1.mode', 'schedule_override');
+            assert.deepEqual(adapter.states.get(`${device.id}.groups.group1.mode`), { val: 'managed', ack: true });
             assert.deepEqual(adapter.warnings(), [
-                `${LABEL}: ${device.id}.group1.mode takes schedule, manual_override, managed, not "schedule_override".`,
+                `${LABEL}: ${device.id}.groups.group1.mode takes schedule, manual_override, managed, not ` +
+                    '"schedule_override".',
             ]);
 
-            await adapter.userWrites(device, 'group1.mode', 'schedule');
-            assert.deepEqual(adapter.states.get(`${device.id}.group1.mode`), { val: 'schedule', ack: true });
+            await adapter.userWrites(device, 'groups.group1.mode', 'schedule');
+            assert.deepEqual(adapter.states.get(`${device.id}.groups.group1.mode`), { val: 'schedule', ack: true });
             assert.equal((await simulated.state()).modes.group_1, 'schedule');
         });
 
         it('keeps a locked group locked until its release button is pressed', async () => {
             const { simulated, adapter, device, state } = await relay();
-            await adapter.userWrites(device, 'group2.mode', 'manual_override');
+            await adapter.userWrites(device, 'groups.group2.mode', 'manual_override');
             await simulated.control({ fault: { 2: 'overvoltage' } });
-            await waitFor(() => state('group2.locked') === true);
-            assert.equal(state('group2.reportedMode'), 'fault');
-            assert.equal(state('group2.modeCause'), 'overvoltage');
-            assert.equal(state('group2.mode'), null); // no mode it can be given is in force
-            assert.equal(state('group2.on'), false); // the protection opened the relays
+            await waitFor(() => state('groups.group2.locked') === true);
+            assert.equal(state('groups.group2.reportedMode'), 'fault');
+            assert.equal(state('groups.group2.modeCause'), 'overvoltage');
+            assert.equal(state('groups.group2.mode'), null); // no mode it can be given is in force
+            assert.equal(state('groups.group2.on'), false); // the protection opened the relays
 
-            const locked = `${LABEL}: Group 2 is locked: a protection tripped (fault_overvoltage). It takes no ` +
-                `command until it is released. Once the cause is dealt with, press ${device.id}.group2.release to ` +
+            const locked = `${LABEL}: group2 is locked: a protection tripped (fault_overvoltage). It takes no ` +
+                `command until it is released. Once the cause is dealt with, press ${device.id}.groups.group2.release to ` +
                 'release it.';
-            await adapter.userWrites(device, 'group2.on', true);
-            assert.deepEqual(adapter.states.get(`${device.id}.group2.on`), { val: false, ack: true });
-            await adapter.userWrites(device, 'group2.mode', 'manual_override'); // would release it: refused
-            assert.deepEqual(adapter.states.get(`${device.id}.group2.mode`), { val: null, ack: true });
-            await adapter.userWrites(device, 'group2.mode', 'schedule'); // the same refusal for the same state
+            await adapter.userWrites(device, 'groups.group2.on', true);
+            assert.deepEqual(adapter.states.get(`${device.id}.groups.group2.on`), { val: false, ack: true });
+            await adapter.userWrites(device, 'groups.group2.mode', 'manual_override'); // would release it: refused
+            assert.deepEqual(adapter.states.get(`${device.id}.groups.group2.mode`), { val: null, ack: true });
+            await adapter.userWrites(device, 'groups.group2.mode', 'schedule'); // the same refusal for the same state
             assert.deepEqual(adapter.warnings(), [locked, locked]); // once for each state
             assert.equal((await simulated.state()).modes.group_2, 'fault_overvoltage');
 
-            await adapter.userWrites(device, 'group2.release', true);
-            assert.deepEqual(adapter.states.get(`${device.id}.group2.release`), { val: true, ack: true });
-            assert.equal(state('group2.locked'), false);
-            assert.equal(state('group2.reportedMode'), 'manual_override');
-            assert.equal(state('group2.mode'), 'manual_override');
+            await adapter.userWrites(device, 'groups.group2.release', true);
+            assert.deepEqual(adapter.states.get(`${device.id}.groups.group2.release`), { val: true, ack: true });
+            assert.equal(state('groups.group2.locked'), false);
+            assert.equal(state('groups.group2.reportedMode'), 'manual_override');
+            assert.equal(state('groups.group2.mode'), 'manual_override');
             assert.ok(adapter.logged('info').includes(
-                `${LABEL}: group 2 is released from fault_overvoltage, and in manual override now.`));
-            await adapter.userWrites(device, 'group2.on', true);
-            assert.deepEqual(adapter.states.get(`${device.id}.group2.on`), { val: true, ack: true });
+                `${LABEL}: group2 is released from fault_overvoltage, and in manual override now.`));
+            await adapter.userWrites(device, 'groups.group2.on', true);
+            assert.deepEqual(adapter.states.get(`${device.id}.groups.group2.on`), { val: true, ack: true });
 
-            await adapter.userWrites(device, 'group2.release', true); // nothing locked
+            await adapter.userWrites(device, 'groups.group2.release', true); // nothing locked
             assert.equal(adapter.logs.at(-1)[1],
-                `${LABEL}: group 2 isn't locked (manual_override), so there is nothing to release.`);
+                `${LABEL}: group2 isn't locked (manual_override), so there is nothing to release.`);
             assert.equal(adapter.warnings().length, 2);
         });
 
         it('tells a group switched on the panel apart, and releases it', async () => {
             const { simulated, adapter, device, state } = await relay();
             await simulated.control({ local_control: { 4: true } });
-            await waitFor(() => state('group4.locked') === true);
-            assert.equal(state('group4.reportedMode'), 'local_control');
-            assert.equal(state('group4.on'), true);
-            await adapter.userWrites(device, 'group4.on', false);
-            assert.deepEqual(adapter.warnings(), [`${LABEL}: Group 4 is locked: it was switched by hand on the ` +
-                `panel (local_control). It takes no command until it is released. Press ${device.id}.group4.release ` +
+            await waitFor(() => state('groups.group4.locked') === true);
+            assert.equal(state('groups.group4.reportedMode'), 'local_control');
+            assert.equal(state('groups.group4.on'), true);
+            await adapter.userWrites(device, 'groups.group4.on', false);
+            assert.deepEqual(adapter.warnings(), [`${LABEL}: group4 is locked: it was switched by hand on the ` +
+                'panel (local_control). It takes no command until it is released. Press ' +
+                `${device.id}.groups.group4.release ` +
                 'to release it.']);
-            await adapter.userWrites(device, 'group4.release', true);
-            assert.equal(state('group4.reportedMode'), 'manual_override');
-            assert.equal(state('group4.on'), true); // the release leaves the relays as they are
+            await adapter.userWrites(device, 'groups.group4.release', true);
+            assert.equal(state('groups.group4.reportedMode'), 'manual_override');
+            assert.equal(state('groups.group4.on'), true); // the release leaves the relays as they are
         });
 
         it('leaves a state alone while its command is under way, and puts it back when the relay doesn\'t move', async () => {
             const { simulated, adapter, device, state } = await relay();
-            await adapter.userWrites(device, 'group3.mode', 'manual_override');
+            await adapter.userWrites(device, 'groups.group3.mode', 'manual_override');
             await simulated.control({ stuck: [3] });
             device.commandTimeout = 1.5;
-            const command = adapter.userWrites(device, 'group3.on', true);
+            const command = adapter.userWrites(device, 'groups.group3.on', true);
             await sleep(1000); // readings every 0.2 s meanwhile, which still say off
-            assert.deepEqual(adapter.states.get(`${device.id}.group3.on`), { val: true, ack: false });
+            assert.deepEqual(adapter.states.get(`${device.id}.groups.group3.on`), { val: true, ack: false });
             await command;
-            assert.deepEqual(adapter.states.get(`${device.id}.group3.on`), { val: false, ack: true });
-            assert.deepEqual(adapter.warnings(), [`${LABEL}: Group 3 didn't switch on within 1.5 s. The relay ` +
+            assert.deepEqual(adapter.states.get(`${device.id}.groups.group3.on`), { val: false, ack: true });
+            assert.deepEqual(adapter.warnings(), [`${LABEL}: group3 didn't switch on within 1.5 s. The relay ` +
                 'keeps the command and may still carry it out; a protection trip or a switch on the panel can keep ' +
                 'relays from switching.']);
             await simulated.control({ stuck: [] });
