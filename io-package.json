@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "ion",
-        "version": "0.1.0",
+        "version": "0.2.0",
         "news": {
+            "0.2.0": {
+                "en": "Breaking: channels and relay groups are named by id, never numbered: channels.channel1, groups.group1 (@ionelectricity/lan 0.3). The relay is called iON Circuits now.",
+                "de": "Inkompatible Änderung: Kanäle und Relaisgruppen werden mit ihrer ID benannt, nie nummeriert: channels.channel1, groups.group1 (@ionelectricity/lan 0.3). Das Relais heißt jetzt iON Circuits.",
+                "ru": "Несовместимое изменение: каналы и группы реле называются по идентификатору, а не по номеру: channels.channel1, groups.group1 (@ionelectricity/lan 0.3). Реле теперь называется iON Circuits.",
+                "pt": "Alteração incompatível: os canais e os grupos de relés são identificados pelo id, nunca por número: channels.channel1, groups.group1 (@ionelectricity/lan 0.3). O relé passa a chamar-se iON Circuits.",
+                "nl": "Niet-compatibele wijziging: kanalen en relaisgroepen worden met hun id benoemd, nooit genummerd: channels.channel1, groups.group1 (@ionelectricity/lan 0.3). Het relais heet nu iON Circuits.",
+                "fr": "Changement incompatible : les canaux et les groupes de relais sont désignés par leur identifiant, jamais par un numéro : channels.channel1, groups.group1 (@ionelectricity/lan 0.3). Le relais s'appelle désormais iON Circuits.",
+                "it": "Modifica incompatibile: i canali e i gruppi di relè sono indicati con il loro id, mai con un numero: channels.channel1, groups.group1 (@ionelectricity/lan 0.3). Il relè ora si chiama iON Circuits.",
+                "es": "Cambio incompatible: los canales y los grupos de relés se nombran por su id, nunca por un número: channels.channel1, groups.group1 (@ionelectricity/lan 0.3). El relé ahora se llama iON Circuits.",
+                "pl": "Zmiana niezgodna wstecz: kanały i grupy przekaźników są nazywane identyfikatorem, nigdy numerem: channels.channel1, groups.group1 (@ionelectricity/lan 0.3). Przekaźnik nazywa się teraz iON Circuits.",
+                "uk": "Несумісна зміна: канали та групи реле називаються за ідентифікатором, а не за номером: channels.channel1, groups.group1 (@ionelectricity/lan 0.3). Реле тепер називається iON Circuits.",
+                "zh-cn": "不兼容的更改：通道和继电器组按 ID 命名，不再编号：channels.channel1、groups.group1（@ionelectricity/lan 0.3）。继电器现在名为 iON Circuits。"
+            },
             "0.1.0": {
                 "en": "First version",
                 "de": "Erste Version",
@@ -18,36 +31,37 @@
             }
         },
         "titleLang": {
-            "en": "iON Smart Relay and HANblue",
-            "de": "iON Smart Relay und HANblue",
-            "ru": "iON Smart Relay и HANblue",
-            "pt": "iON Smart Relay e HANblue",
-            "nl": "iON Smart Relay en HANblue",
-            "fr": "iON Smart Relay et HANblue",
-            "it": "iON Smart Relay e HANblue",
-            "es": "iON Smart Relay y HANblue",
-            "pl": "iON Smart Relay i HANblue",
-            "uk": "iON Smart Relay і HANblue",
-            "zh-cn": "iON Smart Relay 和 HANblue"
+            "en": "iON Circuits and HANblue®",
+            "de": "iON Circuits und HANblue®",
+            "ru": "iON Circuits и HANblue®",
+            "pt": "iON Circuits e HANblue®",
+            "nl": "iON Circuits en HANblue®",
+            "fr": "iON Circuits et HANblue®",
+            "it": "iON Circuits e HANblue®",
+            "es": "iON Circuits y HANblue®",
+            "pl": "iON Circuits i HANblue®",
+            "uk": "iON Circuits і HANblue®",
+            "zh-cn": "iON Circuits 和 HANblue®"
         },
         "desc": {
-            "en": "Readings and switching for iON Smart Relays and HANblue meter readers on the local network",
-            "de": "Messwerte und Schalten für iON Smart Relays und HANblue-Zählerleser im lokalen Netzwerk",
-            "ru": "Показания и управление для iON Smart Relay и считывателей счётчиков HANblue в локальной сети",
-            "pt": "Leituras e comutação para iON Smart Relays e leitores de contador HANblue na rede local",
-            "nl": "Metingen en schakelen voor iON Smart Relays en HANblue-meterlezers in het lokale netwerk",
-            "fr": "Mesures et commutation pour les iON Smart Relays et les lecteurs de compteur HANblue du réseau local",
-            "it": "Letture e comando per iON Smart Relay e lettori di contatore HANblue nella rete locale",
-            "es": "Lecturas y conmutación para iON Smart Relays y lectores de contador HANblue en la red local",
-            "pl": "Odczyty i przełączanie dla iON Smart Relay i czytników liczników HANblue w sieci lokalnej",
-            "uk": "Показники та керування для iON Smart Relay і зчитувачів лічильників HANblue в локальній мережі",
-            "zh-cn": "本地网络中 iON Smart Relay 和 HANblue 电表读取器的读数和开关控制"
+            "en": "Readings and switching for iON Circuits relays and HANblue® meter readers on the local network",
+            "de": "Messwerte und Schalten für iON-Circuits-Relais und HANblue®-Zählerleser im lokalen Netzwerk",
+            "ru": "Показания и управление для реле iON Circuits и считывателей счётчиков HANblue® в локальной сети",
+            "pt": "Leituras e comutação para relés iON Circuits e leitores de contador HANblue® na rede local",
+            "nl": "Metingen en schakelen voor iON Circuits-relais en HANblue®-meterlezers in het lokale netwerk",
+            "fr": "Mesures et commutation pour les relais iON Circuits et les lecteurs de compteur HANblue® du réseau local",
+            "it": "Letture e comando per relè iON Circuits e lettori di contatore HANblue® nella rete locale",
+            "es": "Lecturas y conmutación para relés iON Circuits y lectores de contador HANblue® en la red local",
+            "pl": "Odczyty i przełączanie dla przekaźników iON Circuits i czytników liczników HANblue® w sieci lokalnej",
+            "uk": "Показники та керування для реле iON Circuits і зчитувачів лічильників HANblue® в локальній мережі",
+            "zh-cn": "本地网络中 iON Circuits 继电器和 HANblue® 电表读取器的读数和开关控制"
         },
         "authors": [
             "Semitrónica"
         ],
         "keywords": [
             "iON",
+            "iON Circuits",
             "smart relay",
             "HANblue",
             "energy",
